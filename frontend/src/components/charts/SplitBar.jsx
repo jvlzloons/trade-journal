@@ -11,8 +11,12 @@ export function SplitBar({ parts, className }) {
     <div className={className}>
       <div className="flex h-2 gap-0.5" role="img" aria-label={parts.map((p) => `${p.label} ${p.display}`).join(", ")}>
         {shown.length === 0 && <div className="flex-1 rounded-full bg-white/10" />}
-        {shown.map((p) => (
-          <div key={p.label} className={cx("rounded-full", p.className)} style={{ flex: p.value }} />
+        {shown.map((p, i) => (
+          <div
+            key={p.label}
+            className={cx("animate-grow-x origin-left rounded-full transition-[flex-grow] duration-700 ease-(--ease-out-soft)", p.className)}
+            style={{ flex: p.value, animationDelay: `${200 + i * 250}ms` }}
+          />
         ))}
       </div>
       <div className="mt-2.5 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-white/60">

@@ -43,17 +43,22 @@ export function PnlBars({ data, height = 160, labels = false, values = false, on
               className="group relative min-w-0 flex-1 rounded-md outline-offset-0"
             >
               <span
-                style={barStyle}
+                // Bars grow out of the baseline one after another, then ease to new heights.
+                style={{ ...barStyle, animationDelay: `${i * (dense ? 14 : 55)}ms` }}
                 className={cx(
-                  "absolute left-1/2 w-full -translate-x-1/2 transition-[filter,opacity] group-hover:brightness-125 group-focus-visible:brightness-125",
+                  "absolute left-1/2 w-full -translate-x-1/2 transition-[filter,height,top,bottom] duration-500 ease-(--ease-out-soft) group-hover:brightness-125 group-focus-visible:brightness-125",
+                  d.count > 0 && (up ? "animate-grow-y origin-bottom" : "animate-grow-y origin-top"),
                   dense ? "max-w-3.5" : "max-w-6",
                   !d.count ? (dense ? "hidden" : "rounded-full bg-white/15") : up ? "bar-pos rounded-t-[4px]" : "bar-neg rounded-b-[4px]"
                 )}
               />
               {values && d.count > 0 && (
                 <span
-                  className="absolute left-1/2 -translate-x-1/2 text-[11px] whitespace-nowrap text-white/70 tabular-nums"
-                  style={up ? { bottom: `calc(${((1 - above) + share) * 100}% + 4px)` } : { top: `calc(${(above + share) * 100}% + 4px)` }}
+                  className="animate-fade-in absolute left-1/2 -translate-x-1/2 text-[11px] whitespace-nowrap text-white/70 tabular-nums [animation-duration:0.5s]"
+                  style={{
+                    ...(up ? { bottom: `calc(${((1 - above) + share) * 100}% + 4px)` } : { top: `calc(${(above + share) * 100}% + 4px)` }),
+                    animationDelay: `${350 + i * 55}ms`,
+                  }}
                 >
                   {money(d.pnl, { sign: true, compact: true })}
                 </span>
@@ -62,7 +67,7 @@ export function PnlBars({ data, height = 160, labels = false, values = false, on
               <span
                 role="tooltip"
                 className={cx(
-                  "glass-bar pointer-events-none absolute -top-2 z-20 hidden -translate-y-full rounded-xl px-2.5 py-1.5 text-left whitespace-nowrap group-hover:block group-focus-visible:block",
+                  "glass-bar pointer-events-none absolute -top-2 z-20 hidden -translate-y-full rounded-xl px-2.5 py-1.5 text-left whitespace-nowrap group-hover:block group-hover:animate-zoom-in group-focus-visible:block",
                   edge
                 )}
               >

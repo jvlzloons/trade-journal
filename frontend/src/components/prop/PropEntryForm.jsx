@@ -98,7 +98,7 @@ export function PropEntryForm({ draft, profitAvailable, onClose }) {
                     type="button"
                     onClick={() => set("firm", f)}
                     className={cx(
-                      "h-8 rounded-full border px-3 text-xs font-medium transition-colors",
+                      "h-8 rounded-full border px-3 text-xs font-medium transition duration-200 active:scale-95",
                       f === e.firm ? "border-white bg-white text-black" : "border-white/10 bg-white/5 text-white/65 hover:bg-white/10 hover:text-white"
                     )}
                   >
@@ -119,7 +119,7 @@ export function PropEntryForm({ draft, profitAvailable, onClose }) {
                         type="button"
                         onClick={() => setE((prev) => ({ ...prev, size: Number(size), cost: price }))}
                         className={cx(
-                          "h-9 rounded-full border px-3.5 text-sm font-medium transition-colors",
+                          "h-9 rounded-full border px-3.5 text-sm font-medium transition duration-200 active:scale-95",
                           on ? "border-white bg-white text-black" : "border-white/10 bg-white/5 text-white/75 hover:bg-white/10 hover:text-white"
                         )}
                       >

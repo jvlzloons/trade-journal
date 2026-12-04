@@ -118,7 +118,7 @@ export default function Trades() {
           )}
         </Card>
       ) : (
-        <div className="space-y-3">
+        <div className="stagger space-y-3">
           {groups.map((g) => {
             const total = g.trades.reduce((a, t) => a + t.pnl, 0);
             return (

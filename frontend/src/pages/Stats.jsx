@@ -8,6 +8,7 @@ import { breakdown, breakdowns, dailySeries, summarize, tradesBetween } from "..
 import { MARKETS } from "../lib/symbols.js";
 import { useJournal } from "../state/store.jsx";
 import { useUI } from "../state/ui-context.js";
+import { AnimatedNumber } from "../components/ui/motion.jsx";
 
 const PERIODS = [
   { value: "7", label: "7D" },
@@ -43,7 +44,10 @@ function Breakdown({ title, rows, limit = 6 }) {
               <span className={cx("ml-auto shrink-0 font-semibold tabular-nums", pnlTone(r.net))}>{money(r.net, { sign: true })}</span>
             </div>
             <div className="mt-1.5 h-1 rounded-full bg-white/6">
-              <div className={cx("h-full rounded-full", r.net >= 0 ? "bar-pos" : "bar-neg")} style={{ width: `${Math.max(2, (Math.abs(r.net) / max) * 100)}%` }} />
+              <div
+                className={cx("animate-grow-x h-full origin-left rounded-full transition-[width] duration-700 ease-(--ease-out-soft)", r.net >= 0 ? "bar-pos" : "bar-neg")}
+                style={{ width: `${Math.max(2, (Math.abs(r.net) / max) * 100)}%`, animationDelay: `${150 + shown.indexOf(r) * 60}ms` }}
+              />
             </div>
           </li>
         ))}
@@ -114,11 +118,14 @@ export default function Stats() {
           </EmptyState>
         </Card>
       ) : (
-        <div className="space-y-3 lg:space-y-4">
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 lg:gap-4">
+        // Changing the period replays the entrance so the new numbers read as new.
+        <div key={`${period}-${market}`} className="stagger space-y-3 lg:space-y-4">
+          <div className="stagger grid grid-cols-1 gap-3 lg:grid-cols-3 lg:gap-4">
             <Card className="flex flex-col overflow-hidden lg:col-span-2">
               <CardHeader title="Net P&L" aside={<span className="font-normal text-white/50">{plural(s.count, "trade")} · {plural(s.tradingDays, "trading day")}</span>} />
-              <div className={cx("text-5xl font-semibold tracking-tight", pnlTone(s.net))}>{money(s.net, { sign: true })}</div>
+              <div className={cx("text-5xl font-semibold tracking-tight", pnlTone(s.net))}>
+                <AnimatedNumber value={s.net} format={(v) => money(v, { sign: true })} />
+              </div>
               {d.curve.length >= 2 && <AreaChart points={d.curve} height={170} className="mt-4" />}
             </Card>
             <Card className="grid grid-cols-2 content-start gap-x-4 gap-y-5">
@@ -140,7 +147,7 @@ export default function Stats() {
             <Stat label="Worst loss streak" value={s.maxLossStreak} />
           </Card>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:gap-4 xl:grid-cols-3">
+          <div className="stagger grid grid-cols-1 gap-3 md:grid-cols-2 lg:gap-4 xl:grid-cols-3">
             <Breakdown title="By symbol" rows={d.by.symbol} />
             <Breakdown title="By weekday" rows={d.by.weekday} limit={7} />
             <Breakdown title="By market" rows={d.by.market} />

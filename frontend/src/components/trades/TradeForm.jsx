@@ -21,7 +21,7 @@ const Chip = ({ active, children, ...rest }) => (
   <button
     type="button"
     className={cx(
-      "h-9 shrink-0 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors",
+      "h-9 shrink-0 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition duration-200 active:scale-95",
       active ? "border-white bg-white text-black" : "border-white/10 bg-white/5 text-white/70 hover:bg-white/10 hover:text-white"
     )}
     {...rest}
@@ -76,7 +76,7 @@ function SymbolPicker({ market, symbol, onMarket, onSymbol, onBlurSymbol, recent
               key={s}
               type="button"
               onClick={() => onSymbol(s)}
-              className="h-8 shrink-0 rounded-full border border-white/8 bg-white/4 px-3 text-xs font-medium text-white/65 transition-colors hover:bg-white/10 hover:text-white"
+              className="animate-fade-in h-8 shrink-0 rounded-full border border-white/8 bg-white/4 px-3 text-xs font-medium text-white/65 transition duration-150 hover:bg-white/10 hover:text-white active:scale-95"
             >
               {s}
             </button>
@@ -99,7 +99,7 @@ function TagInput({ tags, onChange, suggestions }) {
     <div>
       <div className="field flex min-h-11 flex-wrap items-center gap-1.5 py-1.5 focus-within:border-white/50 focus-within:bg-white/8">
         {tags.map((tag) => (
-          <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-white/10 py-0.5 pr-1 pl-2.5 text-sm">
+          <span key={tag} className="animate-zoom-in inline-flex items-center gap-1 rounded-full bg-white/10 py-0.5 pr-1 pl-2.5 text-sm">
             #{tag}
             <button type="button" aria-label={`Remove tag ${tag}`} onClick={() => onChange(tags.filter((t) => t !== tag))} className="rounded-full p-0.5 text-white/50 hover:bg-white/15 hover:text-white">
               <X size={13} />
@@ -299,7 +299,7 @@ export function TradeForm({ draft, onClose }) {
                     setNegative((n) => !n);
                   }}
                   className={cx(
-                    "absolute top-1/2 left-1.5 flex h-8 min-w-10 -translate-y-1/2 items-center justify-center rounded-[10px] px-1.5 text-sm font-semibold",
+                    "absolute top-1/2 left-1.5 flex h-8 min-w-10 -translate-y-1/2 items-center justify-center rounded-[10px] px-1.5 text-sm font-semibold transition duration-200 active:scale-90",
                     negative ? "bg-neg/15 text-neg" : "bg-pos/15 text-pos"
                   )}
                 >
@@ -324,7 +324,7 @@ export function TradeForm({ draft, onClose }) {
               <div className="relative">
                 <input className="field tabular-nums" inputMode="decimal" value={t.rr} onChange={(e) => set("rr", e.target.value)} placeholder="2" />
                 {planned != null && String(planned) !== t.rr && (
-                  <button type="button" onClick={() => set("rr", String(planned))} className="absolute top-1/2 right-1.5 h-8 -translate-y-1/2 rounded-[10px] bg-white/10 px-2.5 text-xs font-medium hover:bg-white/15">
+                  <button type="button" onClick={() => set("rr", String(planned))} className="animate-fade-in absolute top-1/2 right-1.5 h-8 -translate-y-1/2 rounded-[10px] bg-white/10 px-2.5 text-xs font-medium hover:bg-white/15">
                     Use {planned}
                   </button>
                 )}
@@ -352,9 +352,9 @@ export function TradeForm({ draft, onClose }) {
           <details className="group rounded-2xl border border-white/8 bg-white/3 px-3.5 open:pb-3.5">
             <summary className="flex h-11 list-none items-center justify-between text-sm text-white/65 [&::-webkit-details-marker]:hidden">
               Price levels & size
-              <Plus size={16} className="transition-transform group-open:rotate-45" />
+              <Plus size={16} className="transition-transform duration-300 group-open:rotate-45" />
             </summary>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="animate-rise-in grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
                 ["entry", "Entry"],
                 ["stop", "Stop loss"],
@@ -384,7 +384,7 @@ export function TradeForm({ draft, onClose }) {
             className={cx("grid grid-cols-2 gap-2 rounded-2xl sm:grid-cols-3", dragging && "outline-2 outline-offset-4 outline-white/50 outline-dashed")}
           >
             {t.screenshots.map((s) => (
-              <ShotThumb key={s.id} shot={s}>
+              <ShotThumb key={s.id} shot={s} className="animate-zoom-in">
                 <button
                   type="button"
                   aria-label={`Remove ${s.name}`}
@@ -398,7 +398,7 @@ export function TradeForm({ draft, onClose }) {
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="flex aspect-video flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-white/18 bg-white/3 text-sm text-white/60 transition-colors hover:border-white/35 hover:bg-white/6 hover:text-white"
+              className="flex aspect-video flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-white/18 bg-white/3 text-sm text-white/60 transition duration-200 hover:border-white/35 hover:bg-white/6 hover:text-white active:scale-[0.98]"
             >
               <ImagePlus size={20} />
               {busy ? "Adding…" : "Add images"}
@@ -439,9 +439,16 @@ export function TradeForm({ draft, onClose }) {
                     aria-checked={t.rating === i}
                     aria-label={`${i} star${i > 1 ? "s" : ""}`}
                     onClick={() => set("rating", t.rating === i ? 0 : i)}
-                    className="flex size-10 items-center justify-center rounded-full hover:bg-white/8"
+                    className="flex size-10 items-center justify-center rounded-full transition duration-150 hover:bg-white/8 active:scale-90"
                   >
-                    <Star size={24} className={i <= t.rating ? "fill-own text-own" : "text-white/25"} />
+                    <Star
+                      size={24}
+                      className={cx(
+                        "transition duration-300 ease-(--ease-spring)",
+                        i <= t.rating ? "scale-110 fill-own text-own" : "scale-100 text-white/25"
+                      )}
+                      style={{ transitionDelay: i <= t.rating ? `${(i - 1) * 40}ms` : "0ms" }}
+                    />
                   </button>
                 ))}
               </div>

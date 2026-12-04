@@ -20,9 +20,9 @@ export function TradeRow({ trade, showDate = false }) {
     <button
       type="button"
       onClick={() => viewTrade(trade.id)}
-      className="flex w-full items-center gap-3 rounded-2xl px-2.5 py-2.5 text-left transition-colors hover:bg-white/6 active:bg-white/10"
+      className="group flex w-full items-center gap-3 rounded-2xl px-2.5 py-2.5 text-left transition duration-150 hover:bg-white/6 active:scale-[0.985] active:bg-white/10"
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/6 text-white/80">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/6 text-white/80 transition duration-200 group-hover:border-white/20 group-hover:bg-white/10">
         {long ? <ArrowUpRight size={18} /> : <ArrowDownRight size={18} />}
       </span>
       <span className="min-w-0 flex-1">

@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 /** Small building blocks shared by every screen. */
+import { INDICATOR_CLASS, useSlidingIndicator } from "./motion.jsx";
 
 export const cx = (...parts) => parts.filter(Boolean).join(" ");
 
@@ -21,7 +22,8 @@ export function Button({ variant = "glass", size = "md", className, type = "butt
     <button
       type={type}
       className={cx(
-        "inline-flex shrink-0 select-none items-center justify-center rounded-full font-medium whitespace-nowrap transition-colors",
+        "inline-flex shrink-0 select-none items-center justify-center rounded-full font-medium whitespace-nowrap",
+        "transition duration-150 ease-out active:scale-[0.96]",
         "disabled:pointer-events-none disabled:opacity-40",
         BUTTON_VARIANTS[variant],
         BUTTON_SIZES[size],
@@ -42,7 +44,7 @@ export function IconButton({ label, className, children, size = "md", ...rest })
       aria-label={label}
       title={label}
       className={cx(
-        "inline-flex shrink-0 items-center justify-center rounded-full text-white/70 transition-colors",
+        "inline-flex shrink-0 items-center justify-center rounded-full text-white/70 transition duration-150 ease-out active:scale-90",
         "hover:bg-white/10 hover:text-white active:bg-white/15 disabled:pointer-events-none disabled:opacity-30",
         size === "sm" ? "size-9" : "size-11",
         className
@@ -101,11 +103,7 @@ export function Field({ label, hint, className, children, as: Tag = "label" }) {
   );
 }
 
-const SEGMENT_ACTIVE = {
-  default: "bg-white text-black",
-  pos: "bg-pos text-black",
-  neg: "bg-neg text-black",
-};
+const SEGMENT_THUMB = { default: "bg-white", pos: "bg-pos", neg: "bg-neg" };
 
 /**
  * Thumb-friendly single choice. `options` is a list of strings or
@@ -113,12 +111,17 @@ const SEGMENT_ACTIVE = {
  */
 export function Segmented({ value, onChange, options, label, size = "md", className }) {
   const items = options.map((o) => (typeof o === "string" ? { value: o, label: o } : o));
+  const selected = items.find((o) => o.value === value);
+  const [ref, thumb] = useSlidingIndicator(value);
   return (
     <div
+      ref={ref}
       role="radiogroup"
       aria-label={label}
-      className={cx("grid auto-cols-fr grid-flow-col gap-1 rounded-2xl border border-white/8 bg-white/5 p-1", className)}
+      className={cx("relative grid auto-cols-fr grid-flow-col gap-1 rounded-2xl border border-white/8 bg-white/5 p-1", className)}
     >
+      {/* The selected highlight slides between options. */}
+      <span aria-hidden="true" className={cx(INDICATOR_CLASS, "rounded-xl shadow-[0_4px_14px_-4px_rgb(0_0_0/0.5)]", SEGMENT_THUMB[selected?.tone ?? "default"])} style={thumb} />
       {items.map((o) => {
         const active = o.value === value;
         return (
@@ -127,11 +130,12 @@ export function Segmented({ value, onChange, options, label, size = "md", classN
             type="button"
             role="radio"
             aria-checked={active}
+            data-active={active}
             onClick={() => onChange(o.value)}
             className={cx(
-              "rounded-xl px-3 font-medium whitespace-nowrap transition-colors",
+              "relative rounded-xl px-3 font-medium whitespace-nowrap transition duration-200 active:scale-[0.96]",
               size === "sm" ? "h-8 text-[13px]" : "h-10 text-sm",
-              active ? SEGMENT_ACTIVE[o.tone ?? "default"] : "text-white/55 hover:bg-white/8 hover:text-white"
+              active ? "text-black" : "text-white/55 hover:bg-white/8 hover:text-white"
             )}
           >
             {o.label}

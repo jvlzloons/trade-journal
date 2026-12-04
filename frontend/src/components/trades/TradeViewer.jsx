@@ -1,4 +1,5 @@
 import { Copy, Pencil, Star, Trash2 } from "lucide-react";
+import { useRef } from "react";
 import { formatDay, formatTime } from "../../lib/dates.js";
 import { money, pnlTone } from "../../lib/format.js";
 import { deleteShots } from "../../lib/images.js";
@@ -20,7 +21,11 @@ const Fact = ({ label, children }) => (
 export function TradeViewer({ tradeId, onClose }) {
   const { state, dispatch, prop } = useJournal();
   const { editTrade, addTrade, confirm, toast } = useUI();
-  const trade = state.trades.find((t) => t.id === tradeId);
+  // Keep showing the trade while the sheet animates away after a delete.
+  const last = useRef(null);
+  const found = state.trades.find((t) => t.id === tradeId);
+  if (found) last.current = found;
+  const trade = found ?? last.current;
   if (!trade) return null;
 
   const account = prop.accounts.find((a) => a.id === trade.accountId);

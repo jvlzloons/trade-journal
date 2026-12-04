@@ -11,13 +11,16 @@ import { isLive } from "../lib/propfirm.js";
 import { byTimeAsc, byTimeDesc, dailySeries, dayRange, insights, summarize, tradesBetween } from "../lib/stats.js";
 import { useJournal } from "../state/store.jsx";
 import { useUI } from "../state/ui-context.js";
+import { AnimatedNumber } from "../components/ui/motion.jsx";
+
+const signed = (v) => money(v, { sign: true });
 
 const shortDay = (key) => formatDay(key, { weekday: "short", month: "short", day: "numeric" });
 
 const LinkButton = ({ onClick, children }) => (
-  <button type="button" onClick={onClick} className="inline-flex items-center gap-1 rounded-full text-sm font-medium text-white/80 hover:text-white">
+  <button type="button" onClick={onClick} className="group inline-flex items-center gap-1 rounded-full text-sm font-medium text-white/80 transition-colors hover:text-white">
     {children}
-    <ArrowUpRight size={15} />
+    <ArrowUpRight size={15} className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
   </button>
 );
 
@@ -65,21 +68,27 @@ export default function Dashboard() {
     <>
       <PageHeader title={greeting()} subtitle={formatDay(todayKey(), { weekday: "long", month: "long", day: "numeric" })} />
 
-      <div className="md:glass-tray grid grid-cols-1 gap-3 md:grid-cols-2 md:rounded-[36px] md:p-3.5 xl:grid-cols-3">
+      <div className="md:glass-tray stagger grid grid-cols-1 gap-3 md:grid-cols-2 md:rounded-[36px] md:p-3.5 xl:grid-cols-3">
         {/* Today */}
         <Card className="flex min-h-64 flex-col">
           <div className="mb-3 flex items-center gap-2 text-sm font-medium text-white/60">
             <span className="size-2 rounded-full bg-white shadow-[0_0_0_4px_rgb(255_255_255/0.15)]" />
             Today
           </div>
-          <div className={cx("text-5xl font-semibold tracking-tight", pnlTone(d.todayPnl))}>{money(d.todayPnl, { sign: true })}</div>
+          <div className={cx("text-5xl font-semibold tracking-tight transition-colors duration-500", pnlTone(d.todayPnl))}>
+            <AnimatedNumber value={d.todayPnl} format={signed} />
+          </div>
           <div className="mt-1 text-sm text-white/50">{d.todays.length ? plural(d.todays.length, "trade") : "No trades logged yet"}</div>
 
           {d.todays.length > 0 ? (
             <ol className="mt-4 space-y-1">
               {d.todays.slice(-4).map((t) => (
                 <li key={t.id}>
-                  <button type="button" onClick={() => viewTrade(t.id)} className="flex w-full items-center gap-3 rounded-xl px-1.5 py-1.5 text-left text-sm hover:bg-white/6">
+                  <button
+                    type="button"
+                    onClick={() => viewTrade(t.id)}
+                    className="flex w-full items-center gap-3 rounded-xl px-1.5 py-1.5 text-left text-sm transition duration-150 hover:bg-white/6 active:scale-[0.98]"
+                  >
                     <span className="size-2 shrink-0 rounded-full bg-white/80" />
                     <span className="w-16 shrink-0 font-medium tabular-nums">{formatTime(t.openTime)}</span>
                     <span className="min-w-0 flex-1 truncate text-white/65">
@@ -102,13 +111,21 @@ export default function Dashboard() {
 
         {/* This week */}
         <Card className="flex min-h-64 flex-col">
-          <CardHeader title="This week" aside={<span className={pnlTone(d.weekPnl)}>{money(d.weekPnl, { sign: true })}</span>} />
+          <CardHeader title="This week" aside={
+              <span className={pnlTone(d.weekPnl)}>
+                <AnimatedNumber value={d.weekPnl} format={signed} />
+              </span>
+            } />
           <PnlBars data={d.week} labels values height={150} onSelect={(day) => openDay(day.key)} className="mt-auto pt-6" />
         </Card>
 
         {/* Last 30 days */}
         <Card className="flex min-h-64 flex-col md:col-span-2 xl:col-span-1">
-          <CardHeader title="Last 30 days" aside={<span className={pnlTone(d.s30.net)}>{money(d.s30.net, { sign: true })}</span>} />
+          <CardHeader title="Last 30 days" aside={
+              <span className={pnlTone(d.s30.net)}>
+                <AnimatedNumber value={d.s30.net} format={signed} />
+              </span>
+            } />
           <div className="grid grid-cols-3 gap-3">
             <Stat label="Win rate" value={pct(d.s30.winRate)} />
             <Stat label="Avg R" value={rMultiple(d.s30.avgR)} />
@@ -124,7 +141,9 @@ export default function Dashboard() {
         {/* Running total */}
         <Card className="flex min-h-64 flex-col overflow-hidden">
           <CardHeader title="All-time P&L" aside={<span className="font-normal text-white/50">{plural(d.all.count, "trade")}</span>} />
-          <div className={cx("text-3xl font-semibold tracking-tight sm:text-4xl", pnlTone(d.all.net))}>{money(d.all.net, { sign: true })}</div>
+          <div className={cx("text-3xl font-semibold tracking-tight sm:text-4xl", pnlTone(d.all.net))}>
+            <AnimatedNumber value={d.all.net} format={signed} />
+          </div>
           {d.curve.length >= 2 ? (
             <AreaChart points={d.curve} height={120} className="mt-auto" />
           ) : (
@@ -135,7 +154,9 @@ export default function Dashboard() {
         {/* Prop firms */}
         <Card className="flex min-h-64 flex-col">
           <CardHeader title="Prop firms" aside={<LinkButton onClick={() => navigate("accounts")}>Open</LinkButton>} />
-          <div className={cx("text-3xl font-semibold tracking-tight sm:text-4xl", pnlTone(prop.totals.net))}>{money(prop.totals.net, { sign: true })}</div>
+          <div className={cx("text-3xl font-semibold tracking-tight sm:text-4xl", pnlTone(prop.totals.net))}>
+            <AnimatedNumber value={prop.totals.net} format={signed} />
+          </div>
           <div className="mt-1 text-sm text-white/50">Net after all account costs</div>
           <div className="mt-4 grid grid-cols-3 gap-3">
             <Stat label="Profit left" value={money(prop.totals.profitBalance, { compact: true })} />
@@ -158,7 +179,9 @@ export default function Dashboard() {
           </div>
           {d.notes.length ? (
             <>
-              <p className="text-xl leading-snug font-medium tracking-tight text-balance sm:text-2xl">{d.notes[0].text}</p>
+              <p className="animate-fade-in text-xl leading-snug font-medium tracking-tight text-balance [animation-delay:0.45s] [animation-duration:0.7s] sm:text-2xl">
+                {d.notes[0].text}
+              </p>
               {d.notes[1] && <p className="mt-3 text-sm leading-relaxed text-white/55">{d.notes[1].text}</p>}
             </>
           ) : (

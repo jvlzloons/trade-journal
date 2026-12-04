@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useShotUrl } from "../../hooks/useShotUrl.js";
 import { IconButton, cx } from "../ui/core.jsx";
+import { Presence, usePresence } from "../ui/motion.jsx";
 
 /** A stored screenshot as a cover-fit thumbnail. */
 export function ShotThumb({ shot, onClick, className, children }) {
@@ -29,16 +30,18 @@ export function ShotThumb({ shot, onClick, className, children }) {
 
 function LightboxImage({ shot }) {
   const url = useShotUrl(shot.id);
-  return url ? <img src={url} alt={shot.name} className="max-h-full max-w-full rounded-lg object-contain" /> : null;
+  return url ? <img src={url} alt={shot.name} className="animate-zoom-in max-h-full max-w-full rounded-lg object-contain shadow-2xl" /> : null;
 }
 
 /** Full-screen viewer. Arrow keys or swipe to move, Escape to close. */
 export function Lightbox({ shots, index, onIndex, onClose }) {
+  const { closing } = usePresence();
   const startX = useRef(null);
   const many = shots.length > 1;
   const step = useCallback((d) => onIndex((index + d + shots.length) % shots.length), [index, shots.length, onIndex]);
 
   useEffect(() => {
+    if (closing) return;
     const onKey = (e) => {
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowRight") step(1);
@@ -46,16 +49,19 @@ export function Lightbox({ shots, index, onIndex, onClose }) {
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose, step]);
+  }, [onClose, step, closing]);
 
   return createPortal(
     // data-sheet-panel keeps the sheet underneath from also closing on Escape.
     <div
-      data-sheet-panel
+      data-sheet-panel={closing ? undefined : ""}
       role="dialog"
       aria-modal="true"
       aria-label="Screenshot"
-      className="animate-fade-in fixed inset-0 z-[70] flex flex-col bg-black/92 backdrop-blur-md"
+      className={cx(
+        "fixed inset-0 z-[70] flex flex-col bg-black/92 backdrop-blur-md",
+        closing ? "animate-fade-out pointer-events-none" : "animate-fade-in"
+      )}
       onTouchStart={(e) => (startX.current = e.touches[0].clientX)}
       onTouchEnd={(e) => {
         const dx = e.changedTouches[0].clientX - (startX.current ?? 0);
@@ -72,7 +78,7 @@ export function Lightbox({ shots, index, onIndex, onClose }) {
       </div>
       <div className="flex min-h-0 flex-1 items-center justify-center px-2 pb-4 sm:px-16" onClick={onClose}>
         <div className="flex size-full items-center justify-center" onClick={(e) => e.stopPropagation()}>
-          <LightboxImage shot={shots[index]} />
+          <LightboxImage key={shots[index].id} shot={shots[index]} />
         </div>
       </div>
       {many && (
@@ -98,10 +104,17 @@ export function ShotGallery({ shots, className }) {
     <>
       <div className={cx("grid grid-cols-2 gap-2 sm:grid-cols-3", className)}>
         {shots.map((s, i) => (
-          <ShotThumb key={s.id} shot={s} onClick={() => setOpen(i)} className="transition hover:border-white/30" />
+          <ShotThumb
+            key={s.id}
+            shot={s}
+            onClick={() => setOpen(i)}
+            className="transition duration-200 hover:scale-[1.02] hover:border-white/30 active:scale-[0.98]"
+          />
         ))}
       </div>
-      {open != null && <Lightbox shots={shots} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
+      <Presence show={open != null} exitMs={260}>
+        <Lightbox shots={shots} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />
+      </Presence>
     </>
   );
 }

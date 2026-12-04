@@ -40,7 +40,8 @@ export function AreaChart({ points, height = 140, className }) {
       role="img"
       aria-label={`Running total from ${points[0].label} to ${points.at(-1).label}, ending at ${money(points.at(-1).value, { sign: true })}`}
     >
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+      {/* The curve draws itself left to right. */}
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="animate-reveal-x absolute inset-0 size-full overflow-visible">
         <defs>
           <linearGradient id="area-wash" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#fff" stopOpacity="0.16" />
@@ -48,19 +49,23 @@ export function AreaChart({ points, height = 140, className }) {
           </linearGradient>
         </defs>
         {min < 0 && <line x1="0" x2="100" y1={y(0)} y2={y(0)} stroke="rgb(255 255 255 / 0.14)" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
-        <path d={area} fill="url(#area-wash)" />
-        <path d={line} fill="none" stroke="#fff" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        <path d={area} fill="url(#area-wash)" className="transition-[d] duration-700 ease-(--ease-out-soft)" />
+        <path
+          className="transition-[d] duration-700 ease-(--ease-out-soft)"
+          d={line} fill="none" stroke="#fff" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
       </svg>
 
-      {hover != null && <div className="pointer-events-none absolute inset-y-0 w-px bg-white/25" style={{ left: `${x(active)}%` }} />}
+      {hover != null && (
+        <div className="animate-fade-in pointer-events-none absolute inset-y-0 w-px bg-white/25 transition-[left] duration-150 ease-out" style={{ left: `${x(active)}%` }} />
+      )}
       <div
-        className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ring-2 ring-[#151518]"
+        className="animate-zoom-in pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ring-2 ring-[#151518] transition-[left,top] duration-150 ease-out [animation-delay:0.9s]"
         style={{ left: `${x(active)}%`, top: `${y(point.value)}%` }}
       />
       {hover != null && (
         <div
           className={cx(
-            "glass-bar pointer-events-none absolute top-0 z-10 rounded-xl px-2.5 py-1.5 whitespace-nowrap",
+            "glass-bar animate-fade-in pointer-events-none absolute top-0 z-10 rounded-xl px-2.5 py-1.5 whitespace-nowrap transition-[left] duration-150 ease-out",
             x(active) > 60 ? "-translate-x-[calc(100%+10px)]" : "translate-x-2.5"
           )}
           style={{ left: `${x(active)}%` }}

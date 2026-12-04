@@ -3,6 +3,7 @@ import { AppShell, PAGES } from "./components/layout/AppShell.jsx";
 import { TradeForm } from "./components/trades/TradeForm.jsx";
 import { TradeViewer } from "./components/trades/TradeViewer.jsx";
 import { ConfirmDialog, Toast } from "./components/ui/feedback.jsx";
+import { Presence } from "./components/ui/motion.jsx";
 import { useHashRoute } from "./hooks/useHashRoute.js";
 import { parseKey, startOfMonth, todayKey } from "./lib/dates.js";
 import { newTrade } from "./lib/storage.js";
@@ -85,10 +86,18 @@ function UIProvider({ children }) {
   return (
     <UIContext.Provider value={ui}>
       {children}
-      {viewing && <TradeViewer tradeId={viewing} onClose={() => setViewing(null)} />}
-      {draft && <TradeForm key={draft.trade.id} draft={draft} onClose={() => setDraft(null)} />}
-      <ConfirmDialog request={question} onAnswer={onAnswer} />
-      <Toast message={toastMessage} />
+      <Presence show={!!viewing}>
+        <TradeViewer tradeId={viewing} onClose={() => setViewing(null)} />
+      </Presence>
+      <Presence show={!!draft}>
+        <TradeForm key={draft?.trade.id} draft={draft} onClose={() => setDraft(null)} />
+      </Presence>
+      <Presence show={!!question}>
+        <ConfirmDialog request={question} onAnswer={onAnswer} />
+      </Presence>
+      <Presence show={!!toastMessage}>
+        <Toast message={toastMessage} />
+      </Presence>
     </UIContext.Provider>
   );
 }
@@ -96,7 +105,12 @@ function UIProvider({ children }) {
 function Screen() {
   const { route } = useUI();
   const Page = SCREENS[route] ?? Dashboard;
-  return <Page />;
+  // Re-keyed per page so every visit plays the entrance.
+  return (
+    <div key={route} className="stagger">
+      <Page />
+    </div>
+  );
 }
 
 export default function App() {

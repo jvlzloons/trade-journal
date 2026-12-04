@@ -2,6 +2,7 @@ import { BarChart3, CalendarDays, Home, List, Plus, Settings, Wallet } from "luc
 import { useJournal } from "../../state/store.jsx";
 import { useUI } from "../../state/ui-context.js";
 import { Button, IconButton, cx } from "../ui/core.jsx";
+import { INDICATOR_CLASS, useSlidingIndicator } from "../ui/motion.jsx";
 
 /* eslint-disable-next-line react-refresh/only-export-components */
 export const PAGES = [
@@ -27,6 +28,8 @@ const Brand = ({ name, onClick }) => (
 export function AppShell({ children }) {
   const { route, navigate, addTrade } = useUI();
   const { state } = useJournal();
+  const [topNav, topThumb] = useSlidingIndicator(route);
+  const [tabBar, tabThumb] = useSlidingIndicator(route);
 
   return (
     <div className="min-h-dvh">
@@ -37,16 +40,18 @@ export function AppShell({ children }) {
         <div className="mx-auto flex h-14 w-full max-w-[1400px] items-center gap-3 px-4 sm:px-6 md:h-18 lg:px-8">
           <Brand name={state.settings.name || "Trade Journal"} onClick={() => navigate("home")} />
 
-          <nav aria-label="Main" className="glass-bar mx-auto hidden items-center gap-0.5 rounded-full p-1 md:flex">
+          <nav ref={topNav} aria-label="Main" className="glass-bar relative mx-auto hidden items-center gap-0.5 rounded-full p-1 md:flex">
+            <span aria-hidden="true" className={cx(INDICATOR_CLASS, "rounded-full bg-white shadow-[0_6px_18px_-6px_rgb(255_255_255/0.5)]")} style={topThumb} />
             {PAGES.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => navigate(p.id)}
                 aria-current={route === p.id ? "page" : undefined}
+                data-active={route === p.id}
                 className={cx(
-                  "h-9 rounded-full px-3.5 text-sm font-medium transition-colors lg:px-4.5",
-                  route === p.id ? "bg-white text-black" : "text-white/65 hover:bg-white/8 hover:text-white"
+                  "relative h-9 rounded-full px-3.5 text-sm font-medium transition-colors duration-300 lg:px-4.5",
+                  route === p.id ? "text-black" : "text-white/65 hover:bg-white/8 hover:text-white"
                 )}
               >
                 {p.long}
@@ -58,7 +63,7 @@ export function AppShell({ children }) {
             <IconButton
               label="Settings"
               onClick={() => navigate("settings")}
-              className={cx("glass-bar md:size-10", route === "settings" && "text-white")}
+              className={cx("glass-bar md:size-10 [&>svg]:transition-transform [&>svg]:duration-500 hover:[&>svg]:rotate-45", route === "settings" && "text-white")}
             >
               <Settings size={19} />
             </IconButton>
@@ -77,12 +82,13 @@ export function AppShell({ children }) {
         type="button"
         aria-label="Log trade"
         onClick={() => addTrade()}
-        className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-30 flex size-14 items-center justify-center rounded-full bg-white text-black shadow-[0_12px_32px_-6px_rgb(255_255_255/0.45)] transition-transform active:scale-95 md:hidden"
+        className="animate-zoom-in fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-30 flex size-14 items-center justify-center rounded-full bg-white text-black shadow-[0_12px_32px_-6px_rgb(255_255_255/0.45)] transition-transform duration-200 ease-(--ease-spring) active:scale-90 md:hidden"
       >
         <Plus size={26} />
       </button>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))] md:hidden">
-        <div className="glass-bar mx-auto grid max-w-md grid-cols-5 rounded-[26px] p-1.5">
+        <div ref={tabBar} className="glass-bar relative mx-auto grid max-w-md grid-cols-5 rounded-[26px] p-1.5">
+          <span aria-hidden="true" className={cx(INDICATOR_CLASS, "rounded-[20px] bg-white/14")} style={tabThumb} />
           {PAGES.map((p) => {
             const active = route === p.id;
             return (
@@ -91,12 +97,17 @@ export function AppShell({ children }) {
                 type="button"
                 onClick={() => navigate(p.id)}
                 aria-current={active ? "page" : undefined}
+                data-active={active}
                 className={cx(
-                  "flex h-13 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[11px] font-medium transition-colors",
-                  active ? "bg-white/14 text-white" : "text-white/50 active:bg-white/8"
+                  "relative flex h-13 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[11px] font-medium transition duration-200 active:scale-90",
+                  active ? "text-white" : "text-white/50"
                 )}
               >
-                <p.icon size={20} strokeWidth={active ? 2.3 : 1.9} />
+                <p.icon
+                  size={20}
+                  strokeWidth={active ? 2.3 : 1.9}
+                  className={cx("transition-transform duration-300 ease-(--ease-spring)", active && "-translate-y-0.5 scale-110")}
+                />
                 {p.label}
               </button>
             );

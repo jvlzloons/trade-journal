@@ -6,6 +6,7 @@ import { Button, Card, CardHeader, EmptyState, IconButton, PageHeader, Pill, Sta
 import { money, plural, pnlTone } from "../lib/format.js";
 import { ACCOUNT_STATUSES, isLive, moveEntry, newPayout, newPurchase } from "../lib/propfirm.js";
 import { useJournal } from "../state/store.jsx";
+import { AnimatedNumber, Presence } from "../components/ui/motion.jsx";
 
 const Line = ({ label, value, tone }) => (
   <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -18,7 +19,7 @@ function AccountCard({ account, trades, onEdit, onPayout, onStatus }) {
   const live = isLive(account);
   const tradePnl = trades.reduce((a, t) => a + t.pnl, 0);
   return (
-    <Card className={cx("flex flex-col", !live && "opacity-75")}>
+    <Card className={cx("flex flex-col transition-opacity duration-500", !live && "opacity-75")}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="truncate text-lg font-semibold tracking-tight">{account.label}</h3>
@@ -26,7 +27,7 @@ function AccountCard({ account, trades, onEdit, onPayout, onStatus }) {
         </div>
         <label className="relative shrink-0">
           <span className="sr-only">Status of {account.label}</span>
-          <Pill tone={statusTone[account.status]} className="h-7 pr-6">
+          <Pill tone={statusTone[account.status]} className="h-7 pr-6 transition-colors duration-300">
             {account.status}
           </Pill>
           <ChevronDown size={13} className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 opacity-60" />
@@ -40,7 +41,9 @@ function AccountCard({ account, trades, onEdit, onPayout, onStatus }) {
 
       <div className="mt-4">
         <div className="text-xs text-white/50">Net result</div>
-        <div className={cx("text-3xl font-semibold tracking-tight", pnlTone(account.net))}>{money(account.net, { sign: true })}</div>
+        <div className={cx("text-3xl font-semibold tracking-tight", pnlTone(account.net))}>
+          <AnimatedNumber value={account.net} format={(v) => money(v, { sign: true })} />
+        </div>
       </div>
 
       <div className="mt-4 space-y-1.5 border-t border-white/8 pt-3">
@@ -109,12 +112,14 @@ export default function PropFirms() {
           </EmptyState>
         </Card>
       ) : (
-        <div className="space-y-3 lg:space-y-4">
+        <div className="stagger space-y-3 lg:space-y-4">
           {/* Summary */}
           <Card className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-8">
             <div>
               <div className="text-sm font-medium text-white/60">Net profit</div>
-              <div className={cx("mt-1 text-5xl font-semibold tracking-tight", pnlTone(totals.net))}>{money(totals.net, { sign: true })}</div>
+              <div className={cx("mt-1 text-5xl font-semibold tracking-tight", pnlTone(totals.net))}>
+                <AnimatedNumber value={totals.net} format={(v) => money(v, { sign: true })} />
+              </div>
               <div className="mt-1 text-sm text-white/50">Payouts minus everything spent on accounts</div>
             </div>
             <div>
@@ -137,7 +142,7 @@ export default function PropFirms() {
           </Card>
 
           {/* Accounts */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-4 xl:grid-cols-3">
+          <div className="stagger grid grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-4 xl:grid-cols-3">
             {sorted.map((a) => (
               <AccountCard
                 key={a.id}
@@ -160,7 +165,7 @@ export default function PropFirms() {
               {rows.map((r, i) => {
                 const purchase = r.type === "purchase";
                 return (
-                  <li key={r.id} className="flex items-center gap-2 border-t border-white/6 py-2.5 first:border-t-0 sm:gap-3">
+                  <li key={r.id} className="animate-fade-in flex items-center gap-2 border-t border-white/6 py-2.5 first:border-t-0 sm:gap-3">
                     <span className={cx("flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/10", purchase ? "bg-white/6 text-white/70" : "bg-pos/12 text-pos")}>
                       {purchase ? <ShoppingBag size={16} /> : <ArrowDownLeft size={17} />}
                     </span>
@@ -199,7 +204,9 @@ export default function PropFirms() {
         </div>
       )}
 
-      {draft && <PropEntryForm key={draft.entry.id} draft={draft} profitAvailable={available} onClose={() => setDraft(null)} />}
+      <Presence show={!!draft}>
+        <PropEntryForm key={draft?.entry.id} draft={draft} profitAvailable={available} onClose={() => setDraft(null)} />
+      </Presence>
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import { TradeRow } from "../components/trades/TradeRow.jsx";
 import { Button, Card, IconButton, PageHeader, Segmented, Stat, cx } from "../components/ui/core.jsx";
 import { MONTHS, WEEKDAYS, addMonths, dateKey, formatDay, monthCells, startOfMonth, todayKey } from "../lib/dates.js";
@@ -37,22 +37,33 @@ function MonthView({ byDay }) {
   const { calendar, addTrade } = useUI();
   const { anchor, setAnchor, selectedDay, setSelectedDay } = calendar;
   const today = todayKey();
+  // Which way the month grid slides: 1 = next month comes in from the right.
+  const [direction, setDirection] = useState(0);
+  const swipe = useRef(null);
+  const step = (dir) => {
+    setDirection(dir);
+    setAnchor(addMonths(anchor, dir));
+  };
   const cells = monthCells(anchor);
   const monthPrefix = dateKey(anchor).slice(0, 7);
   const monthTrades = Object.entries(byDay).filter(([k]) => k.startsWith(monthPrefix)).flatMap(([, list]) => list);
   const selected = (byDay[selectedDay] ?? []).slice().sort(byTimeAsc);
 
   return (
-    <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-4">
+    <div className="stagger grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-4">
       <Card className="p-3 sm:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <Stepper label="month" onPrev={() => setAnchor(addMonths(anchor, -1))} onNext={() => setAnchor(addMonths(anchor, 1))}>
-            {MONTHS[anchor.getMonth()]} <span className="font-normal text-white/45">{anchor.getFullYear()}</span>
+          <Stepper label="month" onPrev={() => step(-1)} onNext={() => step(1)}>
+            <span key={monthPrefix} className={cx("inline-block", direction > 0 ? "animate-slide-from-right" : direction < 0 ? "animate-slide-from-left" : "")}>
+              {MONTHS[anchor.getMonth()]} <span className="font-normal text-white/45">{anchor.getFullYear()}</span>
+            </span>
           </Stepper>
           <Button
             size="sm"
             onClick={() => {
-              setAnchor(startOfMonth(new Date()));
+              const now = startOfMonth(new Date());
+              setDirection(Math.sign(now - anchor));
+              setAnchor(now);
               setSelectedDay(today);
             }}
           >
@@ -64,7 +75,20 @@ function MonthView({ byDay }) {
           <Summary trades={monthTrades} />
         </div>
 
-        <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+        {/* Swipe left / right on the grid to change month. */}
+        <div
+          key={monthPrefix}
+          className={cx("grid touch-pan-y grid-cols-7 gap-1 sm:gap-1.5", direction > 0 ? "animate-slide-from-right" : direction < 0 ? "animate-slide-from-left" : "")}
+          onTouchStart={(e) => (swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
+          onTouchEnd={(e) => {
+            const s = swipe.current;
+            swipe.current = null;
+            if (!s) return;
+            const dx = e.changedTouches[0].clientX - s.x;
+            const dy = e.changedTouches[0].clientY - s.y;
+            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+          }}
+        >
           {WEEKDAYS.map((w) => (
             <div key={w} className="pb-1 text-center text-[11px] font-medium text-white/40">
               <span className="sm:hidden">{w[0]}</span>
@@ -85,7 +109,7 @@ function MonthView({ byDay }) {
                 aria-pressed={isSelected}
                 aria-label={`${formatDay(key)}: ${list.length ? `${money(total, { sign: true })}, ${plural(list.length, "trade")}` : "no trades"}`}
                 className={cx(
-                  "relative flex aspect-square min-h-11 flex-col items-start justify-between rounded-xl border p-1 text-left transition-colors sm:aspect-auto sm:h-24 sm:rounded-2xl sm:p-2",
+                  "relative flex aspect-square min-h-11 flex-col items-start justify-between rounded-xl border p-1 text-left transition duration-200 active:scale-95 sm:aspect-auto sm:h-24 sm:rounded-2xl sm:p-2",
                   !list.length && "border-white/6 bg-white/3 hover:bg-white/8",
                   list.length > 0 && total > 0 && "border-pos/25 bg-pos/10 hover:bg-pos/16",
                   list.length > 0 && total < 0 && "border-neg/25 bg-neg/10 hover:bg-neg/16",
@@ -116,7 +140,7 @@ function MonthView({ byDay }) {
       </Card>
 
       <Card className="lg:sticky lg:top-24">
-        <div className="mb-2 flex items-start justify-between gap-3">
+        <div key={selectedDay} className="animate-fade-in mb-2 flex items-start justify-between gap-3">
           <div>
             <h2 className="font-semibold tracking-tight">{formatDay(selectedDay, { weekday: "long", month: "long", day: "numeric" })}</h2>
             <div className="text-sm text-white/50">
@@ -134,7 +158,7 @@ function MonthView({ byDay }) {
             Add
           </Button>
         </div>
-        <div className="-mx-1.5">
+        <div key={selectedDay} className="stagger -mx-1.5">
           {selected.map((t) => (
             <TradeRow key={t.id} trade={t} />
           ))}
@@ -160,7 +184,7 @@ function YearView({ byDay, onOpenMonth }) {
   };
 
   return (
-    <div className="space-y-3 lg:space-y-4">
+    <div className="stagger space-y-3 lg:space-y-4">
       <Card>
         <div className="mb-4 flex items-center justify-between gap-3">
           <Stepper label="year" onPrev={() => setAnchor(new Date(year - 1, anchor.getMonth(), 1))} onNext={() => setAnchor(new Date(year + 1, anchor.getMonth(), 1))}>
@@ -170,14 +194,14 @@ function YearView({ byDay, onOpenMonth }) {
         <Summary trades={yearTrades} />
       </Card>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+      <div key={year} className="stagger grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
         {MONTHS.map((name, m) => {
           const first = new Date(year, m, 1);
           const prefix = dateKey(first).slice(0, 7);
           const trades = Object.entries(byDay).filter(([k]) => k.startsWith(prefix)).flatMap(([, list]) => list);
           const net = dayTotal(trades);
           return (
-            <Card key={name} as="button" type="button" onClick={() => onOpenMonth(first)} className="p-3 text-left transition-colors hover:border-white/25 sm:p-4" aria-label={`Open ${name} ${year}`}>
+            <Card key={name} as="button" type="button" onClick={() => onOpenMonth(first)} className="p-3 text-left transition duration-300 ease-(--ease-out-soft) hover:-translate-y-1 hover:border-white/25 active:scale-[0.98] sm:p-4" aria-label={`Open ${name} ${year}`}>
               <div className="mb-2.5 flex items-baseline justify-between gap-2">
                 <span className="text-sm font-semibold">{name.slice(0, 3)}</span>
                 <span className={cx("truncate text-xs font-medium tabular-nums", trades.length ? pnlTone(net) : "text-white/30")}>
@@ -188,7 +212,7 @@ function YearView({ byDay, onOpenMonth }) {
                 {monthCells(first).map((day, i) => {
                   if (!day) return <span key={i} />;
                   const list = byDay[dateKey(day)];
-                  return <span key={i} className={cx("aspect-square rounded-[4px]", list ? shade(dayTotal(list)) : "bg-white/6")} />;
+                  return <span key={i} className={cx("aspect-square rounded-[4px] transition-colors duration-500", list ? shade(dayTotal(list)) : "bg-white/6")} />;
                 })}
               </div>
             </Card>
@@ -218,6 +242,7 @@ export default function CalendarPage() {
       </PageHeader>
       {mode === "year" ? (
         <YearView
+          key="year"
           byDay={byDay}
           onOpenMonth={(first) => {
             calendar.setAnchor(first);
@@ -226,7 +251,7 @@ export default function CalendarPage() {
           }}
         />
       ) : (
-        <MonthView byDay={byDay} />
+        <MonthView key="month" byDay={byDay} />
       )}
     </>
   );

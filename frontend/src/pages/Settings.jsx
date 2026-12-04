@@ -18,7 +18,7 @@ const Section = ({ title, description, children }) => (
 );
 
 const Removable = ({ label, onRemove, children }) => (
-  <span className="inline-flex h-9 items-center gap-1 rounded-full border border-white/10 bg-white/6 pr-1 pl-3.5 text-sm">
+  <span className="animate-zoom-in inline-flex h-9 items-center gap-1 rounded-full border border-white/10 bg-white/6 pr-1 pl-3.5 text-sm">
     {children}
     <button type="button" aria-label={`Remove ${label}`} onClick={onRemove} className="flex size-7 items-center justify-center rounded-full text-white/50 hover:bg-white/12 hover:text-white">
       <X size={14} />
@@ -111,7 +111,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" />
-      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-4">
+      <div className="stagger grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-4">
         <Section title="Journal">
           <Field label="Journal name" className="mt-3">
             <input className="field" value={settings.name} onChange={(e) => update({ name: e.target.value })} placeholder="Trade Journal" />
