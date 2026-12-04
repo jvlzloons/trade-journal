@@ -71,8 +71,9 @@ export function seedPropData() {
       buy(a5k, 5000, "Breached", "First account. Paid out $400, then breached"),
       { id: uid(), type: "payout", accountId: a5k, amount: 400, date: "", note: "First payout" },
       buy(a25k, 25000, "Breached", "Bought with the 5K payout. Breached, no profit"),
-      buy(a10k, 10000, "Breached", "Bought with the 5K payout. Breached, no profit"),
+      buy(a10k, 10000, "Funded", "Bought with the 5K payout. Paid out $245"),
       buy(a25k2, 25000, "Eval", "Rest of the payout + own money"),
+      { id: uid(), type: "payout", accountId: a10k, amount: 245, date: "", note: "10K payout" },
     ],
   };
 }
