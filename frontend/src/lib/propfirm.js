@@ -1,5 +1,5 @@
 /**
- * Prop firm account tracker – data + money math (no React here).
+ * Prop firm account tracker – money math (no React, no storage).
  *
  * The ledger is a chronological list of entries (oldest first):
  *   purchase: { id, type: "purchase", firm, size, cost, funding, status, date, note }
@@ -9,19 +9,19 @@
  * first, and anything over that balance comes from your own money.
  * Set funding: "own" on a purchase to pay it entirely from your own money.
  */
+import { uid } from "./ids.js";
 
-export const PROP_LS_KEY = "trade-journal-propfirms-v1";
-
-// Challenge prices per firm, keyed by account size.
-export const PRICE_LIST = {
+// Challenge prices per firm, keyed by account size. New prices are learned
+// automatically whenever an account is saved.
+export const DEFAULT_PRICE_LIST = {
   The5ers: { 5000: 39, 10000: 69, 25000: 176 },
   Breakout: { 25000: 148 },
 };
 
 // Eval = still in the challenge, Passed = challenge passed, waiting on funded account.
 export const ACCOUNT_STATUSES = ["Eval", "Passed", "Funded", "Breached"];
+export const isLive = (account) => account.status !== "Breached";
 
-const uid = () => crypto.randomUUID();
 const round2 = (n) => Math.round(n * 100) / 100;
 
 export const sizeLabel = (size) => {
@@ -29,26 +29,56 @@ export const sizeLabel = (size) => {
   return n >= 1000 && Number.isInteger(n / 1000) ? `${n / 1000}K` : n.toLocaleString();
 };
 
-export const newPurchase = (firm = "The5ers") => ({
-  id: uid(),
-  type: "purchase",
-  firm,
-  size: 25000,
-  cost: PRICE_LIST[firm]?.[25000] ?? 0,
-  funding: "auto",
-  status: "Eval",
-  date: "",
-  note: "",
-});
+export const newPurchase = (priceList = DEFAULT_PRICE_LIST, firm = Object.keys(priceList)[0] ?? "") => {
+  const sizes = Object.keys(priceList[firm] ?? {});
+  const size = Number(sizes.at(-1) ?? 25000);
+  return {
+    id: uid(),
+    type: "purchase",
+    firm,
+    size,
+    cost: priceList[firm]?.[size] ?? 0,
+    funding: "auto",
+    status: "Eval",
+    date: "",
+    note: "",
+  };
+};
 
 export const newPayout = (accountId = "") => ({
   id: uid(),
   type: "payout",
   accountId,
-  amount: 0,
+  amount: "",
   date: "",
   note: "",
 });
+
+/** Remember the price paid for a firm + size so it shows up as a shortcut next time. */
+export function learnPrice(priceList, entry) {
+  if (entry.type !== "purchase" || !entry.firm || !(Number(entry.size) > 0)) return priceList;
+  return { ...priceList, [entry.firm]: { ...priceList[entry.firm], [Number(entry.size)]: Number(entry.cost) || 0 } };
+}
+
+/** A payout can never sit above the purchase of the account that paid it. */
+export function isValidOrder(entries) {
+  const bought = new Set();
+  for (const e of entries) {
+    if (e.type === "purchase") bought.add(e.id);
+    else if (!bought.has(e.accountId)) return false;
+  }
+  return true;
+}
+
+/** Move an entry one step earlier (-1) or later (+1). Returns the same list if not allowed. */
+export function moveEntry(entries, id, dir) {
+  const i = entries.findIndex((e) => e.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= entries.length) return entries;
+  const next = [...entries];
+  [next[i], next[j]] = [next[j], next[i]];
+  return isValidOrder(next) ? next : entries;
+}
 
 // Josh's history so far, in the order it happened.
 export function seedPropData() {
@@ -61,13 +91,14 @@ export function seedPropData() {
     type: "purchase",
     firm,
     size,
-    cost: PRICE_LIST[firm][size],
+    cost: DEFAULT_PRICE_LIST[firm][size],
     funding: "auto",
     status,
     date: "",
     note,
   });
   return {
+    priceList: DEFAULT_PRICE_LIST,
     entries: [
       buy(a5k, 5000, "Breached", "First account. Paid out $400, then breached"),
       { id: uid(), type: "payout", accountId: a5k, amount: 400, date: "", note: "First payout" },
@@ -78,24 +109,6 @@ export function seedPropData() {
       buy(uid(), 25000, "Eval", "Paid with the 10K payout", "Breakout"),
     ],
   };
-}
-
-export function loadPropData() {
-  try {
-    const raw = localStorage.getItem(PROP_LS_KEY);
-    if (!raw) return seedPropData();
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed?.entries)) return seedPropData();
-    // "Active" was renamed to "Eval".
-    const entries = parsed.entries.map((e) => (e.status === "Active" ? { ...e, status: "Eval" } : e));
-    return { ...parsed, entries };
-  } catch {
-    return seedPropData();
-  }
-}
-
-export function savePropData(data) {
-  localStorage.setItem(PROP_LS_KEY, JSON.stringify(data));
 }
 
 /**
