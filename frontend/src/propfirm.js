@@ -15,6 +15,7 @@ export const PROP_LS_KEY = "trade-journal-propfirms-v1";
 // Challenge prices per firm, keyed by account size.
 export const PRICE_LIST = {
   The5ers: { 5000: 39, 10000: 69, 25000: 176 },
+  Breakout: { 25000: 148 },
 };
 
 // Eval = still in the challenge, Passed = challenge passed, waiting on funded account.
@@ -55,12 +56,12 @@ export function seedPropData() {
   const a25k = uid();
   const a10k = uid();
   const a25k2 = uid();
-  const buy = (id, size, status, note) => ({
+  const buy = (id, size, status, note, firm = "The5ers") => ({
     id,
     type: "purchase",
-    firm: "The5ers",
+    firm,
     size,
-    cost: PRICE_LIST.The5ers[size],
+    cost: PRICE_LIST[firm][size],
     funding: "auto",
     status,
     date: "",
@@ -74,6 +75,7 @@ export function seedPropData() {
       buy(a10k, 10000, "Funded", "Bought with the 5K payout. Paid out $245"),
       buy(a25k2, 25000, "Eval", "Rest of the payout + own money"),
       { id: uid(), type: "payout", accountId: a10k, amount: 245, date: "", note: "10K payout" },
+      buy(uid(), 25000, "Eval", "Paid with the 10K payout", "Breakout"),
     ],
   };
 }
